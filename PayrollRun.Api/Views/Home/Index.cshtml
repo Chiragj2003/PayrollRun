@@ -1,0 +1,126 @@
+@model PayrollPageViewModel
+@{
+    ViewData["Title"] = "Payroll run";
+    var monthNames = CultureInfo.GetCultureInfo("en-IN").DateTimeFormat;
+}
+
+<main class="container">
+    <div class="page-title">
+        <h1>Payroll run</h1>
+        <p class="muted">Choose a month to see its payroll, or run and finalise it.</p>
+    </div>
+
+    <section class="card toolbar" aria-label="Payroll period">
+        <div class="field">
+            <label for="month">Month</label>
+            <select id="month">
+                @* Razor builds the options on the server and pre-selects the chosen month. *@
+                @for (var m = 1; m <= 12; m++)
+                {
+                    <option value="@m" selected="@(m == Model.Month)">@monthNames.GetMonthName(m)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="year">Year</label>
+            <select id="year">
+                @foreach (var y in Model.Years)
+                {
+                    <option value="@y" selected="@(y == Model.Year)">@y</option>
+                }
+            </select>
+        </div>
+        <div class="toolbar__spacer"></div>
+        <button id="run-button" class="btn btn--primary" type="button" disabled>
+            <span id="run-spinner" class="spinner" hidden></span>
+            <span id="run-label">Run payroll</span>
+        </button>
+    </section>
+
+    <div id="alert" class="alert" role="status" hidden>
+        <div class="alert__body">
+            <strong id="alert-title" class="alert__title"></strong>
+            <span id="alert-detail"></span>
+        </div>
+        <button id="alert-close" class="alert__close" type="button" aria-label="Dismiss message">×</button>
+    </div>
+
+    <section id="results" class="results" aria-live="polite" aria-busy="false">
+        <div id="loading" class="card state-panel" hidden>
+            <span class="spinner spinner--lg"></span>
+            <p class="muted">Loading payroll…</p>
+        </div>
+
+        <div id="empty" class="card state-panel" hidden>
+            <div class="state-panel__icon" aria-hidden="true">📄</div>
+            <h2 id="empty-title"></h2>
+            <p id="empty-text" class="muted"></p>
+            <button id="retry-button" class="btn" type="button" hidden>Try again</button>
+        </div>
+
+        <div id="run-view" hidden>
+            <div class="run-header">
+                <div>
+                    <h2 id="run-period"></h2>
+                    <p id="run-meta" class="muted"></p>
+                </div>
+                <span class="badge badge--success" title="Finalised runs cannot be edited or deleted">🔒 Finalised</span>
+            </div>
+
+            <div class="stats">
+                <div class="card stat"><span class="stat__label">Employees</span><span id="stat-employees" class="stat__value"></span></div>
+                <div class="card stat"><span class="stat__label">Total gross pay</span><span id="stat-gross" class="stat__value"></span></div>
+                <div class="card stat"><span class="stat__label">Total PF</span><span id="stat-pf" class="stat__value"></span></div>
+                <div class="card stat stat--highlight"><span class="stat__label">Total net pay</span><span id="stat-net" class="stat__value"></span></div>
+            </div>
+
+            <div class="card table-card">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <caption class="visually-hidden">Payroll lines</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Employee</th>
+                                <th scope="col" class="num">Basic salary</th>
+                                <th scope="col" class="num">Working days</th>
+                                <th scope="col" class="num">Days present</th>
+                                <th scope="col" class="num">Gross pay</th>
+                                <th scope="col" class="num">PF (12%)</th>
+                                <th scope="col" class="num">Prof. tax</th>
+                                <th scope="col" class="num">Net pay</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payroll-rows"></tbody>
+                        <tfoot>
+                            <tr>
+                                <th id="totals-label" scope="row" colspan="4"></th>
+                                <td id="total-gross" class="num"></td>
+                                <td id="total-pf" class="num"></td>
+                                <td id="total-pt" class="num"></td>
+                                <td id="total-net" class="num num--strong"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+@* Native <dialog>: focus trapping, Esc-to-close and the backdrop come for free.
+   method="dialog" closes it and sets returnValue to the clicked button's value. *@
+<dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
+    <form method="dialog">
+        <h2 id="confirm-title">Run payroll for <span id="confirm-period"></span>?</h2>
+        <p class="muted">Salaries are calculated from attendance and the run is <strong>finalised immediately</strong>.
+            A finalised run can't be edited or deleted.</p>
+        <div class="dialog__actions">
+            <button class="btn" value="cancel">Cancel</button>
+            <button class="btn btn--primary" value="confirm">Run and finalise</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/payroll.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] · PayrollRun</title>
+    @* asp-append-version adds a file hash to the URL, so browsers reload the CSS after it changes. *@
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body>
+    <header class="app-header">
+        <div class="container app-header__inner">
+            <a class="brand" href="/"><span class="brand__mark" aria-hidden="true">₹</span>PayrollRun</a>
+            <span class="app-header__meta">HR · Monthly payroll</span>
+        </div>
+    </header>
+
+    @RenderBody()
+
+    <script src="~/lib/jquery/jquery.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
