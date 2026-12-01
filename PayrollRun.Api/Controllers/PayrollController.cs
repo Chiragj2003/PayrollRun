@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using PayrollRun.Api.Contracts;
 using PayrollRun.Core.Interfaces;
 using PayrollRun.Core.Models;
+using PayrollRun.Core.Services;
 
 namespace PayrollRun.Api.Controllers;
 
-// Errors thrown by the service are turned into HTTP responses in PayrollExceptionHandler,
-// so there is no try/catch here.
+// Controllers stay thin: read the HTTP input, call the service, choose the status
+// code. No business rules and no try/catch here - errors are turned into HTTP
+// responses in one place, PayrollExceptionHandler.
 [ApiController]
 [Route("api/payroll")]
 [Produces("application/json")]
@@ -16,26 +18,33 @@ public sealed class PayrollController(IPayrollService payrollService, ILogger<Pa
     [HttpPost("run")]
     [ProducesResponseType<PayrollRunSummary>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<PayrollRunSummary>> Run(RunPayrollRequest request, CancellationToken cancellationToken)
     {
         var summary = await payrollService.RunPayrollAsync(request.Month, request.Year, cancellationToken);
 
+        // A simple audit trail of who-ran-what would go here once there is authentication.
         logger.LogInformation("Payroll run {PayrollRunId} finalised for {Month}/{Year}: {EmployeeCount} employees, net {TotalNetPay}",
             summary.PayrollRunId, summary.Month, summary.Year, summary.EmployeeCount, summary.TotalNetPay);
 
-        // 201 Created + Location header pointing to the saved run
+        // 201 Created + a Location header pointing at where the new run can be read.
         return CreatedAtAction(nameof(GetByPeriod), new { month = summary.Month, year = summary.Year }, summary);
     }
 
-    /// <summary>Returns the saved payroll run for a month.</summary>
+    /// <summary>Returns the saved run for a month, with one page of employee lines.</summary>
     [HttpGet("{month:int}/{year:int}")]
     [ProducesResponseType<PayrollRunResult>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PayrollRunResult>> GetByPeriod(int month, int year, CancellationToken cancellationToken)
+    public async Task<ActionResult<PayrollRunResult>> GetByPeriod(
+        int month,
+        int year,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = PayrollService.DefaultPageSize,
+        CancellationToken cancellationToken = default)
     {
-        var result = await payrollService.GetPayrollRunAsync(month, year, cancellationToken);
+        var result = await payrollService.GetPayrollRunAsync(month, year, page, pageSize, cancellationToken);
 
         return result is null
             ? Problem(statusCode: StatusCodes.Status404NotFound, title: "Payroll not found",

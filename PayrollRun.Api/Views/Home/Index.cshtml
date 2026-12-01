@@ -88,6 +88,7 @@
                                 <th scope="col" class="num">PF (12%)</th>
                                 <th scope="col" class="num">Prof. tax</th>
                                 <th scope="col" class="num">Net pay</th>
+                                <th scope="col"><span class="visually-hidden">Actions</span></th>
                             </tr>
                         </thead>
                         <tbody id="payroll-rows"></tbody>
@@ -98,10 +99,26 @@
                                 <td id="total-pf" class="num"></td>
                                 <td id="total-pt" class="num"></td>
                                 <td id="total-net" class="num num--strong"></td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
+
+                <nav class="pagination" aria-label="Pagination">
+                    <span id="page-info" class="muted"></span>
+                    <div class="pagination__controls">
+                        <label for="page-size" class="muted">Rows per page</label>
+                        <select id="page-size">
+                            <option value="5">5</option>
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <button id="prev-page" class="btn btn--small" type="button">← Previous</button>
+                        <button id="next-page" class="btn btn--small" type="button">Next →</button>
+                    </div>
+                </nav>
             </div>
         </div>
     </section>

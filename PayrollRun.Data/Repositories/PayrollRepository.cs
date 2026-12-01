@@ -42,16 +42,17 @@ public sealed class PayrollRepository(SqlConnectionFactory connectionFactory) : 
         }
     }
 
-    public async Task<PayrollRunResult?> GetPayrollRunAsync(int month, int year, CancellationToken cancellationToken = default)
+    public async Task<PayrollRunResult?> GetPayrollRunAsync(
+        int month, int year, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         try
         {
             await using var connection = await connectionFactory.OpenConnectionAsync(cancellationToken);
 
-            // One round trip, two result sets: the summary, then the employee lines.
+            // One round trip, two result sets: the summary, then one page of lines.
             await using var results = await connection.QueryMultipleAsync(new CommandDefinition(
                 "dbo.usp_GetPayrollRun",
-                new { Month = month, Year = year },
+                new { Month = month, Year = year, PageNumber = pageNumber, PageSize = pageSize },
                 commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
 
@@ -60,7 +61,9 @@ public sealed class PayrollRepository(SqlConnectionFactory connectionFactory) : 
                 return null; // no run for this month -> controller returns 404
 
             var lines = (await results.ReadAsync<PayrollLine>()).AsList();
-            return new PayrollRunResult(summary, lines);
+
+            // EmployeeCount (from the summary) is the total across all pages.
+            return new PayrollRunResult(summary, new PagedResult<PayrollLine>(lines, pageNumber, pageSize, summary.EmployeeCount));
         }
         catch (SqlException ex) when (SqlErrorTranslator.Translate(ex) is { } businessError)
         {

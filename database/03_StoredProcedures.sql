@@ -2,9 +2,9 @@
 --
 -- Custom error numbers (mapped to HTTP status codes in the API):
 --   50001 invalid input              -> 400
---   50002 payroll already exists     -> 400
+--   50002 payroll already exists     -> 409
 --   50003 cannot run payroll         -> 422
---   50004 finalised run is read-only -> 400
+--   50004 finalised run is read-only -> 409
 SET NOCOUNT ON;
 GO
 
@@ -183,11 +183,13 @@ BEGIN
 END;
 GO
 
--- GET /api/payroll/{month}/{year}
--- Result set 1 = summary (empty if not run), result set 2 = employee lines
+-- GET /api/payroll/{month}/{year}?page=&pageSize=
+-- Result set 1 = summary (empty if not run), result set 2 = one page of lines
 CREATE OR ALTER PROCEDURE dbo.usp_GetPayrollRun
-    @Month INT,
-    @Year  INT
+    @Month      INT,
+    @Year       INT,
+    @PageNumber INT = 1,
+    @PageSize   INT = 20
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -196,6 +198,10 @@ BEGIN
         THROW 50001, 'Month must be between 1 and 12.', 1;
     IF @Year IS NULL OR @Year NOT BETWEEN 2000 AND 2100
         THROW 50001, 'Year must be between 2000 and 2100.', 1;
+    IF @PageNumber IS NULL OR @PageNumber < 1
+        THROW 50001, 'Page number must be 1 or greater.', 1;
+    IF @PageSize IS NULL OR @PageSize NOT BETWEEN 1 AND 100
+        THROW 50001, 'Page size must be between 1 and 100.', 1;
 
     DECLARE @PayrollRunId INT =
         (SELECT PayrollRunId FROM dbo.PayrollRun WHERE [Year] = @Year AND [Month] = @Month);
@@ -210,7 +216,9 @@ BEGIN
            d.GrossPay, d.PFDeduction, d.ProfessionalTax, d.NetPay, d.Remarks
     FROM dbo.PayrollRunDetail d
     WHERE d.PayrollRunId = @PayrollRunId
-    ORDER BY d.EmployeeName, d.EmployeeId;
+    ORDER BY d.EmployeeName, d.EmployeeId
+    OFFSET (@PageNumber - 1) * @PageSize ROWS
+    FETCH NEXT @PageSize ROWS ONLY;
 END;
 GO
 

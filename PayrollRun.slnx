@@ -2,4 +2,5 @@
   <Project Path="PayrollRun.Api/PayrollRun.Api.csproj" />
   <Project Path="PayrollRun.Core/PayrollRun.Core.csproj" />
   <Project Path="PayrollRun.Data/PayrollRun.Data.csproj" />
+  <Project Path="PayrollRun.Tests/PayrollRun.Tests.csproj" />
 </Solution>

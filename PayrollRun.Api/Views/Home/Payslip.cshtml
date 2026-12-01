@@ -1,0 +1,91 @@
+@model Payslip?
+@{
+    ViewData["BodyClass"] = "payslip-body";
+    var india = CultureInfo.GetCultureInfo("en-IN");
+    var period = Model is null ? "" : $"{india.DateTimeFormat.GetMonthName(Model.Month)} {Model.Year}";
+    // Sets the default file name when the user picks "Save as PDF".
+    ViewData["Title"] = Model is null ? "Payslip not found" : $"Payslip {Model.EmployeeCode} {period}";
+}
+@functions {
+    // ₹ with Indian digit grouping (1,50,903). Whole rupees show no decimals.
+    private static string Money(decimal amount) =>
+        "₹" + amount.ToString(amount == decimal.Truncate(amount) ? "N0" : "N2", CultureInfo.GetCultureInfo("en-IN"));
+}
+
+<main class="payslip-page">
+    <div class="payslip-toolbar no-print">
+        <a class="link" href="@(Model is null ? "/" : $"/?month={Model.Month}&year={Model.Year}")">← Back to payroll</a>
+        @if (Model is not null)
+        {
+            <button class="btn btn--primary" type="button" onclick="window.print()">Print / Save as PDF</button>
+        }
+    </div>
+
+    @if (Model is null)
+    {
+        <div class="card state-panel" role="alert">
+            <div class="state-panel__icon" aria-hidden="true">⚠</div>
+            <h2>Payslip not found</h2>
+            <p class="muted">There is no payslip for this employee in this payroll run.</p>
+        </div>
+    }
+    else
+    {
+        <article class="payslip">
+            <header class="payslip__header">
+                <div>
+                    <div class="brand"><span class="brand__mark" aria-hidden="true">₹</span>PayrollRun</div>
+                    <p class="muted">Salary slip</p>
+                </div>
+                <div class="payslip__period">
+                    <span class="muted">Pay period</span>
+                    <strong>@period</strong>
+                </div>
+            </header>
+
+            @* Razor HTML-encodes every @value automatically, so names can't inject HTML. *@
+            <dl class="payslip__details">
+                <div><dt>Employee</dt><dd>@Model.Name</dd></div>
+                <div><dt>Employee code</dt><dd>@Model.EmployeeCode</dd></div>
+                <div><dt>Department</dt><dd>@Model.DepartmentName</dd></div>
+                <div><dt>Designation</dt><dd>@Model.Designation</dd></div>
+                <div><dt>Monthly basic salary</dt><dd>@Money(Model.BasicSalary)</dd></div>
+                <div><dt>Attendance</dt><dd>@Model.DaysPresent of @Model.WorkingDays working days</dd></div>
+            </dl>
+
+            <div class="payslip__amounts">
+                <table class="slip-table">
+                    <thead><tr><th scope="col">Earnings</th><th scope="col" class="num">Amount</th></tr></thead>
+                    <tbody>
+                        <tr><td>Basic pay for @Model.DaysPresent of @Model.WorkingDays days</td><td class="num">@Money(Model.GrossPay)</td></tr>
+                    </tbody>
+                    <tfoot><tr><th scope="row">Gross pay</th><td class="num">@Money(Model.GrossPay)</td></tr></tfoot>
+                </table>
+
+                <table class="slip-table">
+                    <thead><tr><th scope="col">Deductions</th><th scope="col" class="num">Amount</th></tr></thead>
+                    <tbody>
+                        <tr><td>Provident fund (12% of basic)</td><td class="num">@Money(Model.PFDeduction)</td></tr>
+                        <tr><td>Professional tax</td><td class="num">@Money(Model.ProfessionalTax)</td></tr>
+                    </tbody>
+                    <tfoot><tr><th scope="row">Total deductions</th><td class="num">@Money(Model.PFDeduction + Model.ProfessionalTax)</td></tr></tfoot>
+                </table>
+            </div>
+
+            <div class="payslip__net">
+                <span>Net pay</span>
+                <strong>@Money(Model.NetPay)</strong>
+            </div>
+
+            @if (Model.Remarks is not null)
+            {
+                <p class="remark remark--block">Note: @Model.Remarks</p>
+            }
+
+            <footer class="payslip__footer muted">
+                <span>Payroll run #@Model.PayrollRunId · finalised @Model.FinalisedAt?.ToLocalTime().ToString("d MMM yyyy, h:mm tt", india)</span>
+                <span>This is a computer-generated payslip and does not need a signature.</span>
+            </footer>
+        </article>
+    }
+</main>

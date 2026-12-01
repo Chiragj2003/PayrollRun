@@ -1,37 +1,43 @@
+### Requests for every endpoint. Open in Visual Studio / VS Code (REST Client) and click "Send Request".
+### Change @month/@year to the month the seed script loaded (the current month).
 @host = http://localhost:5103
 @month = 11
 @year = 2026
 
-### All employees
+### All employees -> 200
 GET {{host}}/api/employees
 Accept: application/json
 
-### Run payroll (201 Created; 400 if it already exists)
+### Run payroll -> 201 Created (409 Conflict the second time)
 POST {{host}}/api/payroll/run
 Content-Type: application/json
 
 { "month": {{month}}, "year": {{year}} }
 
-### Month without attendance (422)
+### Run payroll for a month with no attendance -> 422
 POST {{host}}/api/payroll/run
 Content-Type: application/json
 
 { "month": 1, "year": 2030 }
 
-### Invalid month (400)
+### Invalid month -> 400
 POST {{host}}/api/payroll/run
 Content-Type: application/json
 
 { "month": 13, "year": {{year}} }
 
-### Saved payroll run (404 if not run yet)
-GET {{host}}/api/payroll/{{month}}/{{year}}
+### Saved run, first page -> 200 (404 if not run yet)
+GET {{host}}/api/payroll/{{month}}/{{year}}?page=1&pageSize=4
 Accept: application/json
 
-### Payslip for employee 1 in run 1
+### Second page
+GET {{host}}/api/payroll/{{month}}/{{year}}?page=2&pageSize=4
+Accept: application/json
+
+### Payslip for employee 1 in run 1 -> 200
 GET {{host}}/api/payroll/1/slip/1
 Accept: application/json
 
-### Payslip that doesn't exist (404)
+### Payslip that doesn't exist -> 404
 GET {{host}}/api/payroll/1/slip/999
 Accept: application/json

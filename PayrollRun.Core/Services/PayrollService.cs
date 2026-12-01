@@ -9,18 +9,28 @@ public sealed class PayrollService(IPayrollRepository payrollRepository) : IPayr
     // Same limits as the stored procedures and the database CHECK constraints.
     public const int MinYear = 2000;
     public const int MaxYear = 2100;
+    public const int DefaultPageSize = 20;
+    // Caps how many rows one request can ask for, so a client can't pull the whole table.
+    public const int MaxPageSize = 100;
 
     public async Task<PayrollRunSummary> RunPayrollAsync(int month, int year, CancellationToken cancellationToken = default)
     {
-        // Validated here (quick error, no database call) and again in the stored procedure.
+        // Validated here AND in the stored procedure. Here: fast, clear errors without
+        // a database round trip. There: the procedure stays safe when called directly.
         ValidatePeriod(month, year);
         return await payrollRepository.RunPayrollAsync(month, year, cancellationToken);
     }
 
-    public async Task<PayrollRunResult?> GetPayrollRunAsync(int month, int year, CancellationToken cancellationToken = default)
+    public async Task<PayrollRunResult?> GetPayrollRunAsync(
+        int month, int year, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         ValidatePeriod(month, year);
-        return await payrollRepository.GetPayrollRunAsync(month, year, cancellationToken);
+        if (pageNumber < 1)
+            throw new PayrollValidationException("Page number must be 1 or greater.");
+        if (pageSize is < 1 or > MaxPageSize)
+            throw new PayrollValidationException($"Page size must be between 1 and {MaxPageSize}.");
+
+        return await payrollRepository.GetPayrollRunAsync(month, year, pageNumber, pageSize, cancellationToken);
     }
 
     public async Task<Payslip?> GetPayslipAsync(int payrollRunId, int employeeId, CancellationToken cancellationToken = default)
