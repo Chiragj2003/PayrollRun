@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="PayrollRun.Api/PayrollRun.Api.csproj" />
+  <Project Path="PayrollRun.Core/PayrollRun.Core.csproj" />
+  <Project Path="PayrollRun.Data/PayrollRun.Data.csproj" />
+</Solution>

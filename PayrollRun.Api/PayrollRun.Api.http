@@ -1,0 +1,37 @@
+@host = http://localhost:5103
+@month = 11
+@year = 2026
+
+### All employees
+GET {{host}}/api/employees
+Accept: application/json
+
+### Run payroll (201 Created; 400 if it already exists)
+POST {{host}}/api/payroll/run
+Content-Type: application/json
+
+{ "month": {{month}}, "year": {{year}} }
+
+### Month without attendance (422)
+POST {{host}}/api/payroll/run
+Content-Type: application/json
+
+{ "month": 1, "year": 2030 }
+
+### Invalid month (400)
+POST {{host}}/api/payroll/run
+Content-Type: application/json
+
+{ "month": 13, "year": {{year}} }
+
+### Saved payroll run (404 if not run yet)
+GET {{host}}/api/payroll/{{month}}/{{year}}
+Accept: application/json
+
+### Payslip for employee 1 in run 1
+GET {{host}}/api/payroll/1/slip/1
+Accept: application/json
+
+### Payslip that doesn't exist (404)
+GET {{host}}/api/payroll/1/slip/999
+Accept: application/json
